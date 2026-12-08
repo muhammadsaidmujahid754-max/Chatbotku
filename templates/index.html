@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mehmet AI — Asisten Cerdas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        .prose pre {
+            background-color: #0f172a;
+            color: #e2e8f0;
+            padding: 0.85rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+            font-size: 0.875rem;
+        }
+        .prose code {
+            background-color: rgba(20, 184, 166, 0.15);
+            color: #14b8a6;
+            padding: 0.15rem 0.35rem;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+        }
+        .prose pre code { background: transparent; color: inherit; padding: 0; }
+        .prose ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
+        .prose ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.5rem 0; }
+        .prose p { margin-bottom: 0.5rem; }
+        .prose p:last-child { margin-bottom: 0; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen flex overflow-hidden transition-colors duration-300">
+
+    <!-- Sidebar Riwayat Obrolan -->
+    <aside class="w-72 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col flex-shrink-0">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-teal-500 to-emerald-400 flex items-center justify-center text-white font-bold shadow">
+                    M
+                </div>
+                <div>
+                    <h1 class="font-bold text-base bg-gradient-to-r from-blue-600 via-teal-500 to-emerald-400 bg-clip-text text-transparent">
+                        Mehmet AI
+                    </h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Gemini Flash</p>
+                </div>
+            </div>
+            <button id="themeToggle" title="Ganti Tema"
+                class="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="p-3">
+            <button id="newChatBtn"
+                class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-blue-600 via-teal-500 to-emerald-500 text-white text-sm font-medium shadow hover:opacity-95 transition flex items-center justify-center gap-2">
+                <span>+ Obrolan Baru</span>
+            </button>
+        </div>
+
+        <div class="px-3 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            Riwayat Obrolan
+        </div>
+
+        <div id="sessionList" class="flex-1 overflow-y-auto px-3 pb-4 space-y-1.5">
+            <!-- Daftar sesi dimuat via JS -->
+        </div>
+    </aside>
+
+    <!-- Area Utama Chat -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <header class="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-6 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <h2 id="activeSessionTitle" class="font-semibold text-sm truncate">Obrolan Baru</h2>
+            </div>
+            <span class="text-xs text-slate-400">Chat, pencarian web, gambar &amp; riwayat SQLite</span>
+        </header>
+
+        <main id="chatContainer" class="flex-1 overflow-y-auto px-4 py-6">
+            <div id="messagesList" class="max-w-4xl mx-auto space-y-6">
+                <div id="welcomeScreen" class="text-center py-16 space-y-3">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-blue-600 via-teal-500 to-emerald-400 flex items-center justify-center text-white text-2xl font-bold shadow-lg">
+                        M
+                    </div>
+                    <h3 class="text-xl font-bold">Mulai Obrolan dengan Mehmet AI</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                        Tanyakan apa saja, cari informasi internet, buat atau edit gambar, unggah file untuk dianalisis, atau minta desain website.
+                    </p>
+                    <button type="button" id="designPromptBtn"
+                        class="mt-2 px-4 py-2 rounded-xl border border-teal-500/40 text-teal-600 dark:text-teal-300 text-sm hover:bg-teal-500/10 transition">
+                        Buat desain website
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+            <div class="max-w-4xl mx-auto">
+                <div id="modeBar" class="flex flex-wrap gap-2 mb-2">
+                    <button type="button" data-mode="chat" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 bg-teal-500 text-white border-teal-500">
+                        💬 Chat
+                    </button>
+                    <button type="button" data-mode="search" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-teal-500">
+                        🔍 Cari Internet
+                    </button>
+                    <button type="button" data-mode="image" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-teal-500">
+                        🎨 Buat Gambar
+                    </button>
+                    <button type="button" data-mode="edit" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-teal-500">
+                        ✏️ Edit Gambar
+                    </button>
+                </div>
+
+                <!-- Badge preview file terpilih -->
+                <div id="filePreviewBar" class="hidden mb-2 inline-flex items-center gap-2 bg-teal-500/10 border border-teal-500/30 text-teal-600 dark:text-teal-300 text-xs px-3 py-1.5 rounded-lg">
+                    <span id="filePreviewName" class="font-medium truncate max-w-xs"></span>
+                    <button type="button" id="removeFileBtn" class="text-red-500 hover:text-red-400 font-bold">✕</button>
+                </div>
+
+                <form id="chatForm" class="relative flex items-end gap-2 bg-slate-100 dark:bg-slate-800/90 rounded-2xl p-2 border border-slate-200 dark:border-slate-700 focus-within:border-teal-500 transition">
+                    <input type="file" id="fileInput" class="hidden"
+                        accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,.json,.html,.css,.js,.py"
+                        multiple />
+                    <button type="button" id="attachBtn" title="Unggah File"
+                        class="p-2.5 rounded-xl text-slate-500 hover:text-teal-500 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition flex-shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                        </svg>
+                    </button>
+
+                    <textarea id="messageInput" rows="1" placeholder="Ketik pesan atau lampirkan file..."
+                        class="w-full bg-transparent px-2 py-2 text-sm resize-none focus:outline-none max-h-36"></textarea>
+
+                    <button type="submit" id="sendBtn"
+                        class="p-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-teal-500 to-emerald-500 hover:opacity-90 text-white font-medium transition disabled:opacity-40 flex-shrink-0 shadow">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        let currentSessionId = null;
+        let selectedFiles = [];
+        let activeMode = 'chat';
+
+        const sessionList = document.getElementById('sessionList');
+        const activeSessionTitle = document.getElementById('activeSessionTitle');
+        const chatContainer = document.getElementById('chatContainer');
+        const messagesList = document.getElementById('messagesList');
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const chatForm = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const newChatBtn = document.getElementById('newChatBtn');
+        const attachBtn = document.getElementById('attachBtn');
+        const designPromptBtn = document.getElementById('designPromptBtn');
+        const fileInput = document.getElementById('fileInput');
+        const filePreviewBar = document.getElementById('filePreviewBar');
+        const filePreviewName = document.getElementById('filePreviewName');
+        const removeFileBtn = document.getElementById('removeFileBtn');
+        const themeToggle = document.getElementById('themeToggle');
+        const modeButtons = document.querySelectorAll('.mode-btn');
+
+        modeButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                activeMode = button.dataset.mode;
+                modeButtons.forEach(item => {
+                    item.classList.remove('bg-teal-500', 'text-white', 'border-teal-500');
+                    item.classList.add('text-slate-600', 'dark:text-slate-300');
+                });
+                button.classList.add('bg-teal-500', 'text-white', 'border-teal-500');
+                button.classList.remove('text-slate-600', 'dark:text-slate-300');
+
+                const placeholders = {
+                    chat: 'Ketik pesan atau lampirkan file...',
+                    search: 'Cari informasi terbaru di internet...',
+                    image: 'Deskripsikan gambar yang ingin dibuat...',
+                    edit: 'Unggah gambar lalu tulis instruksi edit...'
+                };
+                messageInput.placeholder = placeholders[activeMode];
+            });
+        });
+
+        // Tema Dark / Light
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.remove('dark');
+        }
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        });
+
+        // Pilih File
+        attachBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                selectedFiles = Array.from(fileInput.files);
+                filePreviewName.textContent = `📎 ${selectedFiles.map(file => file.name).join(', ')}`;
+                filePreviewBar.classList.remove('hidden');
+            }
+        });
+        removeFileBtn.addEventListener('click', () => {
+            selectedFiles = [];
+            fileInput.value = '';
+            filePreviewBar.classList.add('hidden');
+        });
+        designPromptBtn.addEventListener('click', () => {
+            messageInput.value = 'Buat desain website yang responsif untuk: ';
+            messageInput.focus();
+            messageInput.dispatchEvent(new Event('input'));
+        });
+
+        // Auto-resize & Enter
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = this.scrollHeight + 'px';
+        });
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.dispatchEvent(new Event('submit'));
+            }
+        });
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function appendMessage(role, content, fileName = null) {
+            if (welcomeScreen) welcomeScreen.style.display = 'none';
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex gap-3 ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const fileBadge = fileName
+                ? `<div class="mb-1.5 inline-block text-xs px-2.5 py-1 rounded-md bg-black/15 font-medium">📎 ${escapeHtml(fileName)}</div><br>`
+                : '';
+
+            if (role === 'user') {
+                wrapper.innerHTML = `
+                    <div class="max-w-[80%] bg-gradient-to-r from-blue-600 to-teal-600 text-white px-4 py-3 rounded-2xl rounded-tr-sm shadow-sm text-sm whitespace-pre-wrap leading-relaxed">
+                        ${fileBadge}${escapeHtml(content)}
+                    </div>
+                `;
+            } else {
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 via-teal-500 to-emerald-400 flex items-center justify-center text-white font-bold text-xs flex-shrink-0 mt-1">
+                        M
+                    </div>
+                    <div class="max-w-[85%] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3 rounded-2xl rounded-tl-sm shadow-sm text-sm prose dark:prose-invert leading-relaxed">
+                        ${marked.parse(content)}
+                    </div>
+                `;
+                const htmlDesign = content.match(/```html\s*([\s\S]*?)```/i);
+                if (htmlDesign) {
+                    const preview = document.createElement('details');
+                    preview.open = true;
+                    preview.className = 'mt-3 rounded-xl border border-teal-500/30 bg-slate-50 dark:bg-slate-950 not-prose';
+
+                    const label = document.createElement('summary');
+                    label.className = 'cursor-pointer px-3 py-2 text-sm font-medium text-teal-600 dark:text-teal-300';
+                    label.textContent = 'Pratinjau desain';
+
+                    const frame = document.createElement('iframe');
+                    frame.title = 'Pratinjau desain website';
+                    frame.setAttribute('sandbox', '');
+                    frame.className = 'w-full h-[480px] border-t border-slate-200 dark:border-slate-800 bg-white rounded-b-xl';
+                    frame.srcdoc = htmlDesign[1];
+
+                    preview.append(label, frame);
+                    wrapper.querySelector('.prose').appendChild(preview);
+                }
+            }
+            messagesList.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        function showTyping() {
+            if (welcomeScreen) welcomeScreen.style.display = 'none';
+            const loader = document.createElement('div');
+            loader.id = 'typingIndicator';
+            loader.className = 'flex gap-3 justify-start';
+            loader.innerHTML = `
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 via-teal-500 to-emerald-400 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">M</div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3 rounded-2xl rounded-tl-sm flex items-center gap-1.5">
+                    <span class="w-2 h-2 bg-teal-500 rounded-full animate-bounce"></span>
+                    <span class="w-2 h-2 bg-teal-500 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+                    <span class="w-2 h-2 bg-teal-500 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                </div>
+            `;
+            messagesList.appendChild(loader);
+            scrollToBottom();
+        }
+
+        function removeTyping() {
+            const loader = document.getElementById('typingIndicator');
+            if (loader) loader.remove();
+        }
+
+        async function loadSessions(selectFirst = false) {
+            const res = await fetch('/api/sessions');
+            const data = await res.json();
+            sessionList.innerHTML = '';
+
+            data.sessions.forEach(s => {
+                const item = document.createElement('div');
+                const isActive = s.id === currentSessionId;
+                item.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm cursor-pointer transition ${
+                    isActive
+                        ? 'bg-teal-500/15 text-teal-600 dark:text-teal-300 font-medium'
+                        : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`;
+
+                item.innerHTML = `
+                    <span class="truncate flex-1">${escapeHtml(s.title)}</span>
+                    <button title="Hapus Sesi" class="del-btn opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 ml-2 text-xs">✕</button>
+                `;
+
+                item.addEventListener('click', () => openSession(s.id, s.title));
+                item.querySelector('.del-btn').addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    await fetch(`/api/sessions/${s.id}`, { method: 'DELETE' });
+                    if (currentSessionId === s.id) {
+                        currentSessionId = null;
+                        activeSessionTitle.textContent = 'Obrolan Baru';
+                        messagesList.innerHTML = '';
+                        messagesList.appendChild(welcomeScreen);
+                        welcomeScreen.style.display = 'block';
+                    }
+                    loadSessions();
+                });
+
+                sessionList.appendChild(item);
+            });
+
+            if (selectFirst && data.sessions.length > 0 && !currentSessionId) {
+                openSession(data.sessions[0].id, data.sessions[0].title);
+            }
+        }
+
+        async function openSession(sessionId, title) {
+            currentSessionId = sessionId;
+            activeSessionTitle.textContent = title;
+            messagesList.innerHTML = '';
+            messagesList.appendChild(welcomeScreen);
+
+            const res = await fetch(`/api/sessions/${sessionId}/messages`);
+            const data = await res.json();
+
+            if (data.messages.length > 0) {
+                welcomeScreen.style.display = 'none';
+                data.messages.forEach(m => appendMessage(m.role, m.content, m.file_name));
+            } else {
+                welcomeScreen.style.display = 'block';
+            }
+            loadSessions();
+        }
+
+        newChatBtn.addEventListener('click', async () => {
+            const res = await fetch('/api/sessions', { method: 'POST' });
+            const data = await res.json();
+            openSession(data.session_id, data.title);
+        });
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = messageInput.value.trim();
+            if (!text && selectedFiles.length === 0) return;
+
+            const formData = new FormData();
+            formData.append('message', text);
+            formData.append('mode', activeMode);
+            if (currentSessionId) formData.append('session_id', currentSessionId);
+            selectedFiles.forEach(file => formData.append('files', file));
+
+            const fileNames = selectedFiles.map(file => file.name);
+            const shownText = text || `Tolong analisis file ${fileNames.join(', ')}.`;
+            const shownFile = fileNames.length ? fileNames.join(', ') : null;
+
+            appendMessage('user', shownText, shownFile);
+
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+            selectedFiles = [];
+            fileInput.value = '';
+            filePreviewBar.classList.add('hidden');
+
+            messageInput.disabled = true;
+            sendBtn.disabled = true;
+            showTyping();
+
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                removeTyping();
+
+                if (res.ok) {
+                    currentSessionId = data.session_id;
+                    appendMessage('model', data.reply);
+                    await loadSessions();
+                } else {
+                    appendMessage('model', `⚠️ **Error:** ${data.error}`);
+                }
+            } catch (err) {
+                removeTyping();
+                appendMessage('model', '⚠️ **Koneksi gagal:** Periksa server Flask.');
+            } finally {
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+                messageInput.focus();
+            }
+        });
+
+        loadSessions(true);
+    </script>
+</body>
+</html>
